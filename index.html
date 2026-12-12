@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXPERTISE PRO FORMA — Plateforme SaaS Unifiée Zéro Papier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: { DEFAULT: '#0A1F44', light: '#133168', dark: '#06132B' },
+            gold: { DEFAULT: '#C9A227', light: '#DFBE54', dark: '#A38119', soft: '#FBF7E8' },
+            surface: '#F4F6F9'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F4F6F9; color: #1E293B; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F4F6F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.22s ease-out forwards; }
+    @keyframes stampIn {
+      0% { transform: scale(1.7) rotate(-10deg); opacity: 0; }
+      100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+    }
+    .digital-stamp { animation: stampIn 0.3s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-gold/20 selection:text-navy">
+
+  <!-- BARRE SUPÉRIEURE UNIFIÉE : BASCULE FRONT-OFFICE <-> BACK-OFFICE + PERSISTANCE -->
+  <header class="bg-navy-dark text-white sticky top-0 z-50 border-b border-white/10 shadow-xl">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marque Cabinet -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gold flex items-center justify-center text-navy font-extrabold text-base shadow-inner">
+          EPF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-wide text-sm sm:text-base text-white">EXPERTISE PRO FORMA</span>
+            <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <i data-lucide="database" class="w-3 h-3"></i> SaaS Unifié • Temps Réel
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Assistance • Conseil • Formation & Renforcement des Capacités</p>
+        </div>
+      </div>
+
+      <!-- Commutateur Principal : Environnement Front-Office vs Environnement Back-Office -->
+      <div class="flex items-center gap-1.5 bg-navy p-1 rounded-xl border border-white/15">
+        <button id="env-btn-front" onclick="switchEnvironment('front')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+          <i data-lucide="globe" class="w-4 h-4"></i>
+          <span>1. Front-Office (Vitrine & Client)</span>
+        </button>
+        <button id="env-btn-back" onclick="switchEnvironment('back')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>2. Back-Office (SaaS Interne)</span>
+        </button>
+      </div>
+
+      <!-- Réinitialisation des données de démonstration -->
+      <div class="flex items-center gap-2">
+        <button onclick="resetDemoDatabase()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-slate-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer" title="Réinitialiser la base de données locale">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-gold"></i>
+          <span class="hidden sm:inline">Réinitialiser données</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SOUS-BARRE DE NAVIGATION CONTEXTUELLE -->
+    <div id="sub-navbar" class="bg-navy border-t border-white/10"></div>
+  </header>
+
+  <!-- CONTENU APPLICATIF PRINCIPAL -->
+  <main id="main-viewport" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6"></main>
+
+  <!-- MODALE CERTIFICAT QR CODE (LMS) -->
+  <div id="cert-modal" class="fixed inset-0 bg-navy-dark/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border-2 border-gold">
+      <div class="bg-navy text-white px-6 py-3.5 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-2">
+          <i data-lucide="award" class="w-4 h-4"></i> Attestation Officielle Numérisée (LMS Zéro Papier)
+        </span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3 py-1 rounded-lg bg-gold text-navy text-[11px] font-bold hover:bg-gold-light cursor-pointer">Imprimer / PDF</button>
+          <button onclick="closeCertModal()" class="text-slate-300 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="cert-modal-body" class="p-6 sm:p-8 bg-gold-soft/40"></div>
+    </div>
+  </div>
+
+  <!-- MODALE APERÇU DOCUMENT OFFICIEL PDF (GED) -->
+  <div id="ged-preview-modal" class="fixed inset-0 bg-navy-dark/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+      <div class="bg-navy text-white px-6 py-3.5 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-2">
+          <i data-lucide="file-check-2" class="w-4 h-4"></i> Document Officiel GED • Format Impression / PDF
+        </span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3 py-1 rounded-lg bg-gold text-navy text-[11px] font-bold hover:bg-gold-light cursor-pointer">Imprimer / Enregistrer PDF</button>
+          <button onclick="closeGedPreview()" class="text-slate-300 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="ged-preview-body" class="p-6 sm:p-8 bg-slate-100 max-h-[80vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- MODALE RENVOI AVEC ANNOTATION (DG) -->
+  <div id="reject-modal" class="fixed inset-0 bg-navy-dark/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-amber-600 text-white px-6 py-4 flex items-center justify-between">
+        <span class="font-bold text-sm flex items-center gap-2"><i data-lucide="corner-up-left" class="w-4 h-4"></i> Renvoyer avec annotation</span>
+        <button onclick="closeRejectModal()" class="text-white/80 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="confirmRejectDoc(event)" class="p-6 space-y-4">
+        <textarea id="reject-note-input" rows="3" required placeholder="Indiquez les ajustements attendus au Chef de Pôle..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeRejectModal()" class="px-4 py-2 rounded-xl text-xs text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">Confirmer le renvoi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS TOAST -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. BASE DE DONNÉES UNIFIÉE & PERSISTÉE (FRONT-OFFICE <-> BACK-OFFICE)
+    // =========================================================================
+    const STORAGE_KEY = 'epf_unified_saas_v1';
+
+    const defaultDatabase = {
+      env: 'front', // 'front' | 'back'
+      frontTab: 'vitrine', // 'vitrine' | 'demande' | 'client' | 'apprenant'
+      backAuthUser: null, // null | { name, role, roleLabel, poste }
+      backTab: 'dg', // 'dg' | 'chef' | 'collab' | 'stats' | 'admin'
+      dgSubTab: 'validation',
+      selectedDocId: 'DOC-01',
+      chefViewMode: 'postes',
+      chefFilterService: 'ALL',
+      chefFilterPoste: 'ALL',
+      selectedTaskId: 'MIS-01-T04',
+      collabDrawerTab: 'instructions',
+      collabFilter: 'ALL',
+      statsPeriod: 'TRIMESTRE_4',
+      statsPole: 'ALL',
+      selectedPoleForRequest: 'POLE-1',
+      lastRequestRef: null,
+      rejectDocId: null,
+      timerRunning: false,
+      timerSeconds: 5120,
+
+      // 6 Pôles Opérationnels & Fonctionnels
+      poles: [
+        {
+          id: 'POLE-1',
+          code: 'PÔLE 1',
+          name: 'RH & Management',
+          director: 'Mme Aïcha Touré',
+          icon: 'users',
+          desc: 'Audit organisationnel, élaboration d’organigrammes, GPEC, fiches de poste, recrutement et accompagnement au changement.',
+          services: [
+            { id: 'SRV-1', name: 'Audit Organisationnel', postes: ['Consultant Senior RH', 'Analyste Organisationnel'] },
+            { id: 'SRV-2', name: 'GPEC & Compétences', postes: ['Chargé GPEC'] },
+            { id: 'SRV-3', name: 'Recrutement & Sélection', postes: ['Chargé de Recrutement'] }
+          ]
+        },
+        {
+          id: 'POLE-2',
+          code: 'PÔLE 2',
+          name: 'Finance, Comptabilité & Gestion',
+          director: 'M. Ibrahim Coulibaly',
+          icon: 'landmark',
+          desc: 'Expertise comptable, audit financier, contrôle de gestion, montage de business plans bancables et conseil en investissement.',
+          services: [
+            { id: 'SRV-4', name: 'Expertise Comptable & Audit Financier', postes: ['Auditeur Financier Senior'] },
+            { id: 'SRV-5', name: 'Montage Business Plans & Financement', postes: ['Analyste Financier'] }
+          ]
+        },
+        {
+          id: 'POLE-3',
+          code: 'PÔLE 3',
+          name: 'Agro-pastoral & Développement Rural',
+          director: 'Dr. Kouamé N’Guessan',
+          icon: 'sprout',
+          desc: 'Appui aux coopératives agricoles, études de faisabilité agro-pastorales, structuration des filières et entrepreneuriat rural.',
+          services: [
+            { id: 'SRV-6', name: 'Appui aux Exploitations & Coopératives', postes: ['Agronome Conseil', 'Spécialiste Filières'] }
+          ]
+        },
+        {
+          id: 'POLE-4',
+          code: 'PÔLE 4',
+          name: 'Ingénierie de Formation & Capacités',
+          director: 'M. Seydou Bamba',
+          icon: 'graduation-cap',
+          desc: 'Analyse des besoins en formation, ingénierie pédagogique, séminaires exécutifs, coaching et certification des acquis.',
+          services: [
+            { id: 'SRV-7', name: 'Ingénierie Pédagogique & Certification', postes: ['Ingénieur Pédagogique', 'Coordinateur Formation'] }
+          ]
+        },
+        {
+          id: 'POLE-5',
+          code: 'PÔLE 5',
+          name: 'Études, Projets & Développement Inst.',
+          director: 'Mme Clarisse Koffi',
+          icon: 'compass',
+          desc: 'Diagnostics territoriaux, montage de projets de développement, suivi-évaluation et études d’impact sectorielles.',
+          services: [
+            { id: 'SRV-8', name: 'Diagnostics & Suivi-Évaluation', postes: ['Chef de Projet Études', 'Expert Suivi-Évaluation'] }
+          ]
+        },
+        {
+          id: 'POLE-6',
+          code: 'PÔLE 6',
+          name: 'Administration, Juridique & Digital',
+          director: 'M. Olivier Aka',
+          icon: 'shield-check',
+          desc: 'Gouvernance juridique, passation des marchés publics, digitalisation des procédures et gestion documentaire électronique.',
+          services: [
+            { id: 'SRV-9', name: 'Marchés Publics & GED', postes: ['Chargé Appels d’Offres', 'Juriste Contrats'] }
+          ]
+        }
+      ],
+
+      // Postes de travail du Pôle 1 (dynamiquement extensibles via l'onglet Organigramme)
+      postes: [
+        { id: 'POSTE-1', title: 'Consultant Senior RH', holder: 'M. Konan Kouassi', service: 'Audit Organisationnel', capacity: 80 },
+        { id: 'POSTE-2', title: 'Chargé GPEC', holder: 'Mlle Fatou Diallo', service: 'GPEC & Compétences', capacity: 65 },
+        { id: 'POSTE-3', title: 'Analyste Organisationnel', holder: 'M. Serge Gnahoré', service: 'Audit Organisationnel', capacity: 55 }
+      ],
+
+      // Missions Clients (partagées entre Espace Client Front-Office et Back-Office)
+      missions: [
+        {
+          id: 'MIS-2026-014',
+          title: 'Audit RH & Réorganisation Municipale',
+          client: 'Mairie de Yamoussoukro',
+          poleId: 'POLE-1',
+          poleName: 'Pôle 1 : RH & Management',
+          activity: 'Conseil',
+          amount: 6800000,
+          status: 'quote_to_sign', // 'pending_quote' | 'quote_to_sign' | 'active' | 'completed'
+          progress: 35,
+          milestones: [
+            { label: 'Soumission en ligne du brief client (COM-01)', done: true, date: '04 Déc. 2026' },
+            { label: 'Validation de l’offre par la Direction Générale', done: true, date: '10 Déc. 2026' },
+            { label: 'Signature électronique du devis par le Client', done: false, date: 'En attente' },
+            { label: 'Diagnostic terrain & entretiens (12 services)', done: false, date: 'Planifié' },
+            { label: 'Livraison rapport final & organigramme cible', done: false, date: 'Planifié' }
+          ]
+        },
+        {
+          id: 'MIS-2026-009',
+          title: 'Diagnostic GPEC & Référentiel des Compétences',
+          client: 'Conseil du Café-Cacao',
+          poleId: 'POLE-1',
+          poleName: 'Pôle 1 : RH & Management',
+          activity: 'Études',
+          amount: 4500000,
+          status: 'completed',
+          progress: 100,
+          milestones: [
+            { label: 'Cadrage & collecte des données RH', done: true, date: '12 Nov. 2026' },
+            { label: 'Cartographie des 18 métiers clés', done: true, date: '25 Nov. 2026' },
+            { label: 'Validation & signature électronique DG', done: true, date: '05 Déc. 2026' }
+          ]
+        }
+      ],
+
+      // Parapheur Direction Générale
+      dgDocuments: [
+        {
+          id: 'DOC-01',
+          code: 'COM-01-OF',
+          title: 'Offre technique & financière — Audit RH Mairie de Yamoussoukro',
+          pole: 'Pôle 1 : RH & Management',
+          service: 'Audit Organisationnel',
+          author: 'M. Konan Kouassi (Consultant Senior RH)',
+          validatorN1: 'Mme Aïcha Touré (Chef de Pôle RH)',
+          amount: '6 800 000 FCFA',
+          status: 'pending',
+          signedAt: null,
+          summary: 'Proposition méthodologique en 4 phases pour l’audit des effectifs (210 agents), la cartographie des emplois et la refonte de l’organigramme municipal.'
+        },
+        {
+          id: 'DOC-02',
+          code: 'FOR-01-OM',
+          title: 'Ordre de mission — Formation Coopératives Agricoles (Bouaké)',
+          pole: 'Pôle 4 : Ingénierie de Formation',
+          service: 'Ingénierie Pédagogique & Certification',
+          author: 'M. Jean-Marc Yao (Ingénieur Pédagogique)',
+          validatorN1: 'M. Seydou Bamba (Chef de Pôle Formation)',
+          amount: '2 450 000 FCFA',
+          status: 'pending',
+          signedAt: null,
+          summary: 'Déploiement de 3 formateurs seniors pour une session de 5 jours sur la gouvernance financière des coopératives.'
+        }
+      ],
+
+      // Tâches Back-Office (synchronisées avec les demandes Front-Office)
+      tasks: [
+        {
+          id: 'COM-01-T09',
+          code: 'COM-01-T09',
+          title: 'Chiffrage & Offre — Restructuration Port Autonome',
+          client: 'Port Autonome de San-Pédro',
+          service: 'Audit Organisationnel',
+          posteId: null,
+          deadline: 'Demain, 16:00',
+          status: 'unassigned',
+          progress: 0,
+          gedGenerated: false,
+          brief: 'Refonte des 45 fiches de poste de la direction des opérations portuaires et barème d’évaluation.',
+          checklist: [
+            { id: 'c1', label: 'Analyser l’organigramme actuel transmis', done: false },
+            { id: 'c2', label: 'Chiffrer les jours-hommes experts', done: false }
+          ],
+          comments: [
+            { author: 'Portail Front-Office', time: 'Aujourd’hui, 10:12', text: 'Dossier créé automatiquement suite à la demande client.' }
+          ]
+        },
+        {
+          id: 'MIS-01-T04',
+          code: 'MIS-01-T04',
+          title: 'Rédaction du rapport de diagnostic organisationnel (Phase 1)',
+          client: 'Mairie de Yamoussoukro',
+          service: 'Audit Organisationnel',
+          posteId: 'POSTE-1',
+          deadline: 'Aujourd’hui, 17:30',
+          status: 'in_progress',
+          progress: 67,
+          gedGenerated: true,
+          brief: 'Synthèse des entretiens des 12 services municipaux et élaboration de 2 scénarios d’organigramme cible.',
+          checklist: [
+            { id: 'c1', label: 'Compiler les fiches d’entretien des 12 services', done: true },
+            { id: 'c2', label: 'Modéliser les flux de décision actuels', done: true },
+            { id: 'c3', label: 'Vérifier la conformité avec le code des collectivités', done: false }
+          ],
+          comments: [
+            { author: 'Mme Aïcha Touré (Chef de Pôle)', time: 'Hier, 15:40', text: 'Mettre en évidence les besoins en formation des agents d’état civil.' }
+          ]
+        },
+        {
+          id: 'GPEC-02-T03',
+          code: 'GPEC-02-T03',
+          title: 'Cartographie des emplois sensibles & plan de relève',
+          client: 'Autorité de Régulation des Télécoms',
+          service: 'GPEC & Compétences',
+          posteId: 'POSTE-2',
+          deadline: '14 Déc. 2026',
+          status: 'review_pole',
+          progress: 100,
+          gedGenerated: true,
+          brief: 'Identification des postes critiques à forte technicité et dispositif de tutorat interne.',
+          checklist: [
+            { id: 'c1', label: 'Analyser la pyramide des âges par direction', done: true },
+            { id: 'c2', label: 'Rédiger les 14 fiches de passation de savoirs', done: true }
+          ],
+          comments: []
+        }
+      ],
+
+      // Catalogue Formations LMS
+      trainings: [
+        {
+          id: 'FOR-2026-101',
+          title: 'Gouvernance Financière & Gestion des Coopératives Agricoles',
+          pole: 'Pôle 4 : Ingénierie de Formation',
+          dates: '18 – 22 Janvier 2027 (5 jours)',
+          location: 'Yamoussoukro • Salle A',
+          seatsLeft: 6,
+          enrolled: false,
+          completed: false
+        },
+        {
+          id: 'FOR-2026-088',
+          title: 'Leadership Opérationnel & Management des Équipes Publiques',
+          pole: 'Pôle 4 : Ingénierie de Formation',
+          dates: 'Session clôturée (Novembre 2026)',
+          location: 'Yamoussoukro',
+          seatsLeft: 0,
+          enrolled: true,
+          completed: true,
+          certCode: 'EPF-CERT-2026-8841',
+          score: '92 / 100'
+        }
+      ],
+
+      // Registre Courrier & RH Interne (Processus ADM-01)
+      mailRegistry: [
+        { id: 'CRR-2026-112', type: 'Arrivée', ref: 'N° 418/MY/SG', correspondent: 'Mairie de Yamoussoukro', subject: 'Transmission de l’organigramme actuel pour audit RH', pole: 'Pôle 1 : RH & Management', date: '10 Déc. 2026' },
+        { id: 'CRR-2026-113', type: 'Départ', ref: 'EPF/DG/089/26', correspondent: 'Port Autonome de San-Pédro', subject: 'Accusé de réception demande d’assistance GED', pole: 'Pôle 6 : Admin & Juridique', date: '11 Déc. 2026' }
+      ],
+
+      // Grand Livre Financier ERP
+      invoices: [
+        { id: 'FAC-2026-084', mission: 'Audit RH & Réorganisation Municipale', client: 'Mairie de Yamoussoukro', poleId: 'POLE-1', activity: 'Conseil', billed: 6800000, collected: 4760000, fees: 1650000 },
+        { id: 'FAC-2026-085', mission: 'Diagnostic GPEC & Référentiel Emplois', client: 'Conseil du Café-Cacao', poleId: 'POLE-1', activity: 'Études', billed: 4500000, collected: 4500000, fees: 1100000 },
+        { id: 'FAC-2026-086', mission: 'Audit Financier & Contrôle Budgétaire', client: 'Société Ivoirienne de Raffinage', poleId: 'POLE-2', activity: 'Conseil', billed: 8200000, collected: 5740000, fees: 2100000 },
+        { id: 'FAC-2026-087', mission: 'Appui Filière Anacarde & Coopératives', client: 'Union Coopératives Bondoukou', poleId: 'POLE-3', activity: 'Assistance', billed: 5400000, collected: 2700000, fees: 1450000 },
+        { id: 'FAC-2026-088', mission: 'Formation Leadership & Gouvernance', client: 'Fonds Développement Formation', poleId: 'POLE-4', activity: 'Formation', billed: 3900000, collected: 3900000, fees: 980000 },
+        { id: 'FAC-2026-089', mission: 'Évaluation Impact Programme Rural', client: 'ONG Solidarité & Territoires', poleId: 'POLE-5', activity: 'Études', billed: 4950000, collected: 1980000, fees: 1250000 },
+        { id: 'FAC-2026-090', mission: 'Déploiement GED & Procédures Marchés', client: 'Port Autonome de San-Pédro', poleId: 'POLE-6', activity: 'Assistance', billed: 6150000, collected: 4920000, fees: 1400000 }
+      ]
+    };
+
+    let db = loadDatabase();
+    let timerIntervalRef = null;
+    let charts = { cash: null, act: null, pole: null };
+
+    function loadDatabase() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...structuredClone(defaultDatabase), ...parsed, timerRunning: false };
+        }
+      } catch (e) { /* fallback */ }
+      return structuredClone(defaultDatabase);
+    }
+
+    function saveDatabase() {
+      try {
+        const copy = { ...db, timerRunning: false };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+      } catch (e) { /* ignore quota */ }
+    }
+
+    function resetDemoDatabase() {
+      localStorage.removeItem(STORAGE_KEY);
+      db = structuredClone(defaultDatabase);
+      showToast('Base de données réinitialisée', 'Toutes les données de démonstration ont été restaurées à leur état initial.', 'info');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 2. UTILITAIRES UI & NAVIGATION
+    // =========================================================================
+    function formatFCFA(num) {
+      return new Intl.NumberFormat('fr-FR').format(Math.round(num)) + ' FCFA';
+    }
+
+    function formatTimer(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function showToast(title, msg, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const borderCls = type === 'warning' ? 'border-amber-500' : type === 'info' ? 'border-navy' : 'border-emerald-600';
+      const iconName = type === 'warning' ? 'alert-triangle' : type === 'info' ? 'info' : 'check-circle-2';
+      const iconCls = type === 'warning' ? 'text-amber-600' : type === 'info' ? 'text-navy' : 'text-emerald-600';
+
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto bg-white border-l-4 ${borderCls} rounded-xl shadow-xl p-3.5 border border-slate-200 flex items-start gap-2.5 animate-fade`;
+      el.innerHTML = `
+        <i data-lucide="${iconName}" class="w-5 h-5 ${iconCls} shrink-0 mt-0.5"></i>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold text-navy">${title}</div>
+          <div class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${msg}</div>
+        </div>
+      `;
+      box.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 4500);
+    }
+
+    function switchEnvironment(env) {
+      db.env = env;
+      saveDatabase();
+      renderApp();
+    }
+
+    function switchFrontTab(tab) {
+      db.frontTab = tab;
+      saveDatabase();
+      renderApp();
+    }
+
+    function switchBackTab(tab) {
+      db.backTab = tab;
+      saveDatabase();
+      renderApp();
+    }
+
+    function renderNavigationBars() {
+      const btnFront = document.getElementById('env-btn-front');
+      const btnBack = document.getElementById('env-btn-back');
+      const subNav = document.getElementById('sub-navbar');
+
+      if (db.env === 'front') {
+        btnFront.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer bg-gold text-navy shadow';
+        btnBack.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white hover:bg-white/10';
+
+        const pendingQuotes = db.missions.filter(m => m.status === 'quote_to_sign').length;
+        subNav.innerHTML = `
+          <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${[
+                { id: 'vitrine', icon: 'building-2', label: 'Vitrine & 6 Pôles' },
+                { id: 'demande', icon: 'file-plus-2', label: 'Demander une Prestation (COM-01)' },
+                { id: 'client', icon: 'briefcase', label: `Espace Client (${pendingQuotes} devis à signer)` },
+                { id: 'apprenant', icon: 'graduation-cap', label: 'Espace Apprenant (LMS)' }
+              ].map(t => `
+                <button onclick="switchFrontTab('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${db.frontTab === t.id ? 'bg-white text-navy shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/10'}">
+                  <i data-lucide="${t.icon}" class="w-3.5 h-3.5 ${db.frontTab === t.id ? 'text-gold-dark' : ''}"></i>
+                  <span>${t.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <span class="text-[11px] text-gold font-medium hidden lg:inline">Tél : +225 07 57 79 14 14 / +225 01 41 04 62 62</span>
+          </div>
+        `;
+      } else {
+        btnBack.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer bg-gold text-navy shadow';
+        btnFront.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white hover:bg-white/10';
+
+        if (!db.backAuthUser) {
+          subNav.innerHTML = `
+            <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between text-xs text-slate-300">
+              <span class="flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 text-gold"></i> Accès restreint Back-Office SaaS — Authentification RBAC requise</span>
+              <span class="text-[11px] text-gold">Direction • Chefs de Pôle • Postes de Travail</span>
+            </div>
+          `;
+          return;
+        }
+
+        const unassignedCount = db.tasks.filter(t => t.status === 'unassigned').length;
+        const pendingDgCount = db.dgDocuments.filter(d => d.status === 'pending').length;
+
+        const allTabs = [
+          { id: 'dg', icon: 'crown', label: `Directeur Général (${pendingDgCount})`, roles: ['dg'] },
+          { id: 'chef', icon: 'network', label: `Chef de Pôle RH (${unassignedCount} à affecter)`, roles: ['dg', 'chef'] },
+          { id: 'collab', icon: 'briefcase', label: 'Collaborateur / Poste', roles: ['dg', 'chef', 'collab'] },
+          { id: 'stats', icon: 'bar-chart-3', label: 'Stats & Flux Financiers', roles: ['dg', 'finance'] },
+          { id: 'admin', icon: 'settings-2', label: 'Organigramme & ADM-01', roles: ['dg', 'chef'] }
+        ];
+        const allowedTabs = allTabs.filter(t => t.roles.includes(db.backAuthUser.role));
+
+        subNav.innerHTML = `
+          <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${allowedTabs.map(t => `
+                <button onclick="switchBackTab('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${db.backTab === t.id ? 'bg-white text-navy shadow-sm' : 'text-slate-300 hover:text-white hover:bg-white/10'}">
+                  <i data-lucide="${t.icon}" class="w-3.5 h-3.5 ${db.backTab === t.id ? 'text-gold-dark' : ''}"></i>
+                  <span>${t.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-2.5 text-xs">
+              <span class="text-emerald-300 font-medium hidden md:inline">${db.backAuthUser.name} (${db.backAuthUser.roleLabel})</span>
+              <button onclick="logoutBackOffice()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-[11px] font-semibold cursor-pointer">
+                Changer de session
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function loginBackOffice(role) {
+      const profiles = {
+        dg: { name: 'Direction Générale', role: 'dg', roleLabel: 'Directeur Général', defaultTab: 'dg' },
+        chef: { name: 'Mme Aïcha Touré', role: 'chef', roleLabel: 'Chef de Pôle RH', defaultTab: 'chef' },
+        collab: { name: 'M. Konan Kouassi', role: 'collab', roleLabel: 'Consultant Senior RH', defaultTab: 'collab' },
+        finance: { name: 'M. Ibrahim Coulibaly', role: 'finance', roleLabel: 'Directeur Finance & BI', defaultTab: 'stats' }
+      };
+      const chosen = profiles[role] || profiles.dg;
+      db.backAuthUser = { name: chosen.name, role: chosen.role, roleLabel: chosen.roleLabel };
+      db.backTab = chosen.defaultTab;
+      saveDatabase();
+      showToast('Session RBAC ouverte', `Bienvenue ${chosen.name} (${chosen.roleLabel}). Vos droits d'accès sont activés.`);
+      renderApp();
+    }
+
+    function logoutBackOffice() {
+      db.backAuthUser = null;
+      saveDatabase();
+      renderApp();
+    }
+
+    // =========================================================================
+    // 3. FRONT-OFFICE (VITRINE, TUNNEL COM-01, ESPACE CLIENT & APPRENANT)
+    // =========================================================================
+    function renderFrontOffice() {
+      if (db.frontTab === 'vitrine') {
+        return `
+          <div class="space-y-10 animate-fade">
+            <!-- Bannière Hero Institutionnelle -->
+            <section class="bg-navy text-white rounded-3xl p-8 sm:p-12 shadow-xl relative overflow-hidden">
+              <div class="max-w-3xl space-y-5 relative z-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/20 border border-gold/40 text-gold text-xs font-bold">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Cabinet d'Assistance, Conseil & Formation • 100% Zéro Papier
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-extrabold leading-tight">
+                  Structurer vos organisations, développer vos compétences et <span class="text-gold">piloter vos résultats</span>.
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  EXPERTISE PRO FORMA accompagne les administrations publiques, collectivités territoriales, entreprises privées, ONG et coopératives à travers 6 pôles d'excellence et un portail client digitalisé de bout en bout.
+                </p>
+                <div class="flex flex-wrap gap-3 pt-1">
+                  <button onclick="switchFrontTab('demande')" class="px-5 py-3 rounded-xl bg-gold text-navy font-bold text-xs sm:text-sm hover:bg-gold-light transition shadow-lg flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="send" class="w-4 h-4"></i> Déposer une demande de prestation
+                  </button>
+                  <button onclick="switchFrontTab('client')" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/15 flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="folder-check" class="w-4 h-4 text-gold"></i> Mon Espace Client
+                  </button>
+                </div>
+                <div class="pt-4 border-t border-white/10 flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                  <span class="inline-flex items-center gap-1.5 font-bold text-gold">
+                    <i data-lucide="phone-call" class="w-4 h-4"></i> Contacts directs :
+                  </span>
+                  <a href="tel:+2250757791414" class="hover:text-white font-semibold transition">+225 07 57 79 14 14</a>
+                  <span class="text-white/30">/</span>
+                  <a href="tel:+2250141046262" class="hover:text-white font-semibold transition">+225 01 41 04 62 62</a>
+                </div>
+              </div>
+            </section>
+
+            <!-- Grille des 6 Pôles Opérationnels -->
+            <section class="space-y-4">
+              <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-gold-dark">Architecture d'Intervention</div>
+                  <h2 class="text-xl font-bold text-navy">Nos 6 Pôles Opérationnels & Fonctionnels</h2>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${db.poles.map(p => `
+                  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 hover:border-gold transition flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between mb-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-navy text-gold">${p.code}</span>
+                        <div class="w-9 h-9 rounded-xl bg-gold-soft text-navy flex items-center justify-center">
+                          <i data-lucide="${p.icon}" class="w-5 h-5"></i>
+                        </div>
+                      </div>
+                      <h3 class="font-bold text-base text-navy">${p.name}</h3>
+                      <p class="text-xs text-slate-600 mt-2 leading-relaxed">${p.desc}</p>
+                    </div>
+                    <button onclick="db.selectedPoleForRequest='${p.id}'; switchFrontTab('demande');" class="w-full py-2.5 rounded-xl bg-surface hover:bg-navy hover:text-white text-navy text-xs font-bold transition cursor-pointer">
+                      Solliciter ce pôle →
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      if (db.frontTab === 'demande') {
+        return `
+          <div class="max-w-3xl mx-auto animate-fade">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+              <div class="bg-navy text-white px-6 py-5">
+                <div class="text-xs font-bold uppercase tracking-wider text-gold">Processus COM-01 • Saisie Unique Zéro Papier</div>
+                <h1 class="text-xl font-bold mt-1">Soumettre un besoin d'assistance, de conseil ou de formation</h1>
+                <p class="text-xs text-slate-300 mt-0.5">Votre demande alimente instantanément la file « À affecter » du Back-Office.</p>
+              </div>
+
+              ${db.lastRequestRef ? `
+                <div class="p-8 text-center space-y-4">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                    <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+                  </div>
+                  <h2 class="text-lg font-bold text-navy">Dossier créé et routé vers le Back-Office !</h2>
+                  <p class="text-xs text-slate-600">
+                    Référence : <strong class="font-mono text-navy bg-gold-soft px-2 py-0.5 rounded">${db.lastRequestRef}</strong>. Basculez sur l'onglet <strong>2. Back-Office (SaaS Interne)</strong> pour le voir apparaître chez le Chef de Pôle.
+                  </p>
+                  <div class="flex justify-center gap-3">
+                    <button onclick="switchEnvironment('back')" class="px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">Voir dans le Back-Office →</button>
+                    <button onclick="db.lastRequestRef=null; renderApp();" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold cursor-pointer">Nouvelle demande</button>
+                  </div>
+                </div>
+              ` : `
+                <form onsubmit="submitClientDemand(event)" class="p-6 space-y-4 text-xs">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block font-bold text-navy uppercase mb-1">Organisation / Client *</label>
+                      <input type="text" id="fo-org" required placeholder="Ex: Conseil Régional / PME..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block font-bold text-navy uppercase mb-1">Pôle concerné *</label>
+                      <select id="fo-pole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                        ${db.poles.map(p => `<option value="${p.id}" ${db.selectedPoleForRequest === p.id ? 'selected' : ''}>${p.code} — ${p.name}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-navy uppercase mb-1">Intitulé de la prestation *</label>
+                    <input type="text" id="fo-subject" required placeholder="Ex: Élaboration d'un manuel de procédures administratives et financières" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-navy uppercase mb-1">Description du besoin & délais souhaités *</label>
+                    <textarea id="fo-brief" rows="3" required placeholder="Précisez vos objectifs et contraintes..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                  </div>
+                  <div class="flex justify-end pt-2">
+                    <button type="submit" class="px-6 py-3 rounded-xl bg-navy text-white font-bold text-sm hover:bg-navy-light flex items-center gap-2 cursor-pointer">
+                      <i data-lucide="send" class="w-4 h-4 text-gold"></i> Transmettre au Cabinet
+                    </button>
+                  </div>
+                </form>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      // Espace Client Front-Office
+      return `
+        <div class="max-w-5xl mx-auto space-y-5 animate-fade">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold uppercase text-gold-dark">Portail Client Sécurisé</div>
+              <h1 class="text-xl font-bold text-navy">Mes Missions, Devis à Signer & Livrables GED</h1>
+            </div>
+            <button onclick="switchFrontTab('demande')" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">+ Nouvelle demande</button>
+          </div>
+
+          <div class="space-y-4">
+            ${db.missions.map(m => `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-navy text-white">${m.id}</span>
+                    <span class="text-xs text-slate-500 ml-2">${m.poleName}</span>
+                    <h2 class="font-bold text-base text-navy mt-1">${m.title}</h2>
+                  </div>
+                  <div class="text-right">
+                    <div class="font-bold text-sm text-navy">${m.amount > 0 ? formatFCFA(m.amount) : 'En cours de chiffrage'}</div>
+                    <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${m.status === 'quote_to_sign' ? 'bg-amber-100 text-amber-800' : m.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">
+                      ${m.status === 'quote_to_sign' ? 'Devis à signer en ligne' : m.status === 'completed' ? 'Mission clôturée' : 'Mission active'}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div class="lg:col-span-7 space-y-2">
+                    <div class="flex justify-between text-xs font-bold text-navy">
+                      <span>Progression globale</span><span>${m.progress}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-navy rounded-full" style="width: ${m.progress}%"></div>
+                    </div>
+                    <div class="space-y-1.5 pt-2">
+                      ${m.milestones.map(ms => `
+                        <div class="flex items-center justify-between text-xs p-2 rounded-lg bg-surface border border-slate-200/60">
+                          <span class="${ms.done ? 'font-semibold text-navy' : 'text-slate-500'}">${ms.done ? '✓' : '○'} ${ms.label}</span>
+                          <span class="text-[11px] text-slate-400">${ms.date}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="lg:col-span-5 bg-surface p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-4">
+                    <div class="space-y-2">
+                      <div class="text-xs font-bold uppercase text-navy">Documents GED associés</div>
+                      <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+                        <span class="font-semibold text-navy truncate">Offre_Technique_${m.id}.pdf</span>
+                        <button onclick="openGedDocumentPreview('${m.id}', '${m.title}', '${m.client}', '${formatFCFA(m.amount)}', '${m.status !== 'quote_to_sign'}')" class="px-2.5 py-1.5 rounded-lg bg-navy text-white text-[11px] font-bold hover:bg-navy-light cursor-pointer flex items-center gap-1">
+                          <i data-lucide="file-text" class="w-3.5 h-3.5 text-gold"></i> Ouvrir PDF
+                        </button>
+                      </div>
+                    </div>
+
+                    ${m.status === 'quote_to_sign' ? `
+                      <button onclick="signQuoteFromClient('${m.id}')" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="pen-tool" class="w-4 h-4"></i> Accepter & Signer le devis en ligne
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function submitClientDemand(e) {
+      e.preventDefault();
+      const org = document.getElementById('fo-org').value.trim();
+      const poleId = document.getElementById('fo-pole').value;
+      const subject = document.getElementById('fo-subject').value.trim();
+      const brief = document.getElementById('fo-brief').value.trim();
+      const pole = db.poles.find(p => p.id === poleId);
+
+      const misRef = `MIS-2026-0${db.missions.length + 15}`;
+      const taskCode = `COM-01-T${String(db.tasks.length + 10).padStart(2, '0')}`;
+
+      db.missions.unshift({
+        id: misRef,
+        title: subject,
+        client: org,
+        poleId,
+        poleName: pole ? `${pole.code} : ${pole.name}` : 'Pôle Conseil',
+        activity: 'Conseil',
+        amount: 0,
+        status: 'pending_quote',
+        progress: 15,
+        milestones: [
+          { label: `Demande soumise en ligne par ${org}`, done: true, date: 'À l’instant' },
+          { label: 'Qualification & chiffrage en cours au Back-Office', done: false, date: 'En cours' }
+        ]
+      });
+
+      db.tasks.unshift({
+        id: taskCode,
+        code: taskCode,
+        title: `Chiffrage & Offre — ${subject}`,
+        client: org,
+        service: 'Audit Organisationnel',
+        posteId: null,
+        deadline: 'Sous 48h',
+        status: 'unassigned',
+        progress: 0,
+        gedGenerated: false,
+        brief,
+        checklist: [
+          { id: 'c1', label: 'Analyser le brief déposé par le client', done: false },
+          { id: 'c2', label: 'Générer la proposition technique & financière', done: false }
+        ],
+        comments: [
+          { author: 'Portail Front-Office', time: 'À l’instant', text: `Dossier ${misRef} créé automatiquement.` }
+        ]
+      });
+
+      db.lastRequestRef = misRef;
+      saveDatabase();
+      showToast('Demande transmise au Back-Office !', `Le dossier ${misRef} a généré la tâche ${taskCode} chez le Chef de Pôle.`);
+      renderApp();
+    }
+
+    function signQuoteFromClient(misId) {
+      const m = db.missions.find(item => item.id === misId);
+      if (!m) return;
+      m.status = 'active';
+      m.progress = 50;
+      m.milestones[2].done = true;
+      m.milestones[2].date = 'Signé aujourd’hui';
+      saveDatabase();
+      showToast('Devis signé électroniquement !', 'La mission passe en exécution active dans le Back-Office.');
+      renderApp();
+    }
+
+    function enrollLmsTraining(trId) {
+      const tr = db.trainings.find(t => t.id === trId);
+      if (!tr) return;
+      tr.enrolled = true;
+      tr.seatsLeft = Math.max(0, tr.seatsLeft - 1);
+      saveDatabase();
+      showToast('Inscription confirmée', `Vous êtes inscrit à « ${tr.title} ». Vous pouvez maintenant passer le test final.`);
+      renderApp();
+    }
+
+    function openCertModal(trId) {
+      const tr = db.trainings.find(t => t.id === trId);
+      if (!tr) return;
+      document.getElementById('cert-modal-body').innerHTML = `
+        <div class="bg-white border-2 border-navy rounded-xl p-6 text-center space-y-4">
+          <div class="text-xs font-extrabold uppercase tracking-widest text-gold-dark">Cabinet Expertise Pro Forma</div>
+          <h2 class="text-xl font-extrabold text-navy">ATTESTATION DE FORMATION CERTIFIÉE</h2>
+          <div class="text-base font-bold text-navy border-b border-slate-200 pb-2 max-w-sm mx-auto">M. Kouadio Jean-Baptiste</div>
+          <p class="text-xs text-slate-600">Programme validé : <strong class="text-navy">${tr.title}</strong> • Score : <strong class="text-emerald-700">${tr.score}</strong></p>
+          <div class="pt-3 flex items-center justify-between border-t border-slate-200 text-left text-[11px]">
+            <div>Code vérification : <strong class="font-mono text-navy">${tr.certCode}</strong><br/>Tél : +225 07 57 79 14 14 / +225 01 41 04 62 62</div>
+            <div class="flex items-center gap-2 bg-surface p-2 rounded-xl border border-slate-200">
+              <i data-lucide="qr-code" class="w-9 h-9 text-navy"></i>
+              <span class="text-[10px] text-slate-500">Authenticité<br/>vérifiée</span>
+            </div>
+          </div>
+        </div>
+      `;
+      const m = document.getElementById('cert-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeCertModal() {
+      const m = document.getElementById('cert-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // Espace Apprenant (LMS)
+    function renderFrontApprenant() {
+      return `
+        <div class="max-w-5xl mx-auto space-y-5 animate-fade">
+          <div class="bg-navy text-white p-6 rounded-2xl shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-gold">Portail LMS • Renforcement des Capacités</div>
+            <h1 class="text-xl font-bold mt-1">Catalogue des Formations, Évaluations & Attestations QR Code</h1>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${db.trainings.map(tr => `
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-navy text-gold">${tr.id}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tr.completed ? 'bg-emerald-100 text-emerald-800' : tr.enrolled ? 'bg-sky-100 text-sky-800' : 'bg-gold-soft text-navy'}">
+                      ${tr.completed ? `Certifié (${tr.score})` : tr.enrolled ? 'Inscrit • Évaluation ouverte' : `${tr.seatsLeft} places dispo.`}
+                    </span>
+                  </div>
+                  <h3 class="font-bold text-base text-navy">${tr.title}</h3>
+                  <p class="text-xs text-slate-500">${tr.pole} • ${tr.dates} • ${tr.location}</p>
+                </div>
+                ${tr.completed ? `
+                  <button onclick="openCertModal('${tr.id}')" class="w-full py-2.5 rounded-xl bg-gold text-navy font-bold text-xs hover:bg-gold-light flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i> Voir & Imprimer mon Attestation QR Code
+                  </button>
+                ` : tr.enrolled ? `
+                  <div class="flex gap-2">
+                    <button onclick="showToast('Convocation PDF', 'Votre convocation officielle a été téléchargée.', 'info')" class="flex-1 py-2.5 rounded-xl bg-surface text-navy font-bold text-xs cursor-pointer">
+                      Convocation
+                    </button>
+                    <button onclick="completeLmsEvaluation('${tr.id}')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 cursor-pointer">
+                      Passer le Test Final →
+                    </button>
+                  </div>
+                ` : `
+                  <button onclick="enrollLmsTraining('${tr.id}')" class="w-full py-2.5 rounded-xl bg-navy text-white font-bold text-xs hover:bg-navy-light cursor-pointer">
+                    S'inscrire en ligne
+                  </button>
+                `}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function completeLmsEvaluation(trId) {
+      const tr = db.trainings.find(t => t.id === trId);
+      if (!tr) return;
+      tr.completed = true;
+      tr.score = '88 / 100';
+      tr.certCode = `EPF-CERT-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      saveDatabase();
+      showToast('Évaluation validée (88/100) !', 'Votre attestation officielle avec QR Code a été générée automatiquement.');
+      renderApp();
+    }
+
+    function openGedDocumentPreview(ref, title, client, amount, isSigned) {
+      document.getElementById('ged-preview-body').innerHTML = `
+        <div class="bg-white border border-slate-300 rounded-xl p-6 sm:p-8 shadow-sm space-y-5 text-xs">
+          <div class="flex items-start justify-between border-b-2 border-navy pb-4">
+            <div>
+              <div class="font-extrabold text-base text-navy">CABINET EXPERTISE PRO FORMA</div>
+              <div class="text-[11px] text-slate-500">Assistance • Conseil • Formation & Renforcement des Capacités</div>
+              <div class="text-[11px] text-navy font-semibold mt-1">Tél : +225 07 57 79 14 14 / +225 01 41 04 62 62</div>
+            </div>
+            <div class="text-right">
+              <div class="px-2.5 py-1 rounded bg-navy text-gold font-mono font-bold text-xs">${ref}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Date : ${new Date().toLocaleDateString('fr-FR')}</div>
+            </div>
+          </div>
+
+          <div class="bg-surface p-4 rounded-xl border border-slate-200 space-y-1">
+            <div><span class="text-slate-500">Client / Bénéficiaire :</span> <strong class="text-navy">${client}</strong></div>
+            <div><span class="text-slate-500">Objet de la prestation :</span> <strong class="text-navy">${title}</strong></div>
+            <div><span class="text-slate-500">Montant total TTC :</span> <strong class="text-navy">${amount}</strong></div>
+          </div>
+
+          <p class="text-slate-600 leading-relaxed">
+            Conformément aux procédures numérisées du cabinet <strong>EXPERTISE PRO FORMA</strong>, la présente proposition technique et financière engage les parties dès signature électronique sur le portail client.
+          </p>
+
+          <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div class="text-[11px] text-slate-500">
+              Document généré par le module GED Zéro Papier.<br/>Empreinte d'intégrité vérifiée.
+            </div>
+            ${isSigned ? `
+              <div class="border-2 border-emerald-600 bg-emerald-50 text-emerald-800 px-3.5 py-2 rounded-xl font-bold text-[11px]">
+                ✓ SIGNÉ ÉLECTRONIQUEMENT • VALIDÉ
+              </div>
+            ` : `
+              <div class="border border-amber-400 bg-amber-50 text-amber-800 px-3.5 py-2 rounded-xl font-semibold text-[11px]">
+                En attente de signature électronique
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+      const modal = document.getElementById('ged-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeGedPreview() {
+      const modal = document.getElementById('ged-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 4. BACK-OFFICE SAAS (AUTH RBAC, DG, CHEF DE PÔLE, COLLABORATEUR, STATS BI, ORGANIGRAMME)
+    // =========================================================================
+    function renderBackOffice() {
+      if (!db.backAuthUser) {
+        return `
+          <div class="max-w-3xl mx-auto py-8 animate-fade">
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200/80 overflow-hidden">
+              <div class="bg-navy text-white px-8 py-6">
+                <div class="text-xs font-bold uppercase tracking-wider text-gold">Sécurité & Cloisonnement RBAC</div>
+                <h1 class="text-2xl font-bold mt-1">Connexion au Back-Office SaaS</h1>
+                <p class="text-xs text-slate-300 mt-1">Sélectionnez un profil hiérarchique pour ouvrir votre espace de travail avec ses habilitations dédiées.</p>
+              </div>
+              <div class="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${[
+                  { role: 'dg', title: 'Directeur Général', user: 'Direction Générale', desc: 'Accès intégral : Parapheur signature, Radar 6 Pôles, BI Financière & Organigramme.', icon: 'crown' },
+                  { role: 'chef', title: 'Chef de Pôle (RH & Management)', user: 'Mme Aïcha Touré', desc: 'Tour de contrôle : Affectation des demandes aux postes et validation N+1.', icon: 'network' },
+                  { role: 'collab', title: 'Collaborateur (Poste de travail)', user: 'M. Konan Kouassi • Consultant Senior', desc: 'Mon Bureau Virtuel : Exécution des tâches, checklist, GED et chrono temps.', icon: 'briefcase' },
+                  { role: 'finance', title: 'Directeur Finance & Comptabilité', user: 'M. Ibrahim Coulibaly', desc: 'Module BI : Facturations, encaissements, créances et marges par pôle.', icon: 'bar-chart-3' }
+                ].map(p => `
+                  <button onclick="loginBackOffice('${p.role}')" class="p-5 rounded-2xl border border-slate-200 hover:border-gold hover:bg-gold-soft/30 text-left transition flex flex-col justify-between gap-3 cursor-pointer">
+                    <div class="flex items-center justify-between">
+                      <div class="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center">
+                        <i data-lucide="${p.icon}" class="w-5 h-5"></i>
+                      </div>
+                      <span class="text-[11px] font-bold text-navy bg-surface px-2.5 py-1 rounded-full">Ouvrir session →</span>
+                    </div>
+                    <div>
+                      <div class="font-bold text-sm text-navy">${p.title}</div>
+                      <div class="text-xs font-semibold text-gold-dark mt-0.5">${p.user}</div>
+                      <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">${p.desc}</p>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (db.backTab === 'dg') return renderBackDG();
+      if (db.backTab === 'chef') return renderBackChef();
+      if (db.backTab === 'collab') return renderBackCollab();
+      if (db.backTab === 'stats') return renderBackStats();
+      return renderBackAdminOrganigramme();
+    }
+
+    // 4A. Vue Directeur Général
+    function renderBackDG() {
+      const pendingDocs = db.dgDocuments.filter(d => d.status === 'pending');
+      const doc = db.dgDocuments.find(d => d.id === db.selectedDocId) || db.dgDocuments[0];
+
+      return `
+        <div class="space-y-6 animate-fade">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Parapheur DG (À signer)</div>
+              <div class="text-2xl font-bold text-navy mt-1">${pendingDocs.length} dossier(s)</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Missions Clients Actives</div>
+              <div class="text-2xl font-bold text-emerald-700 mt-1">${db.missions.length}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Tâches Opérationnelles</div>
+              <div class="text-2xl font-bold text-navy mt-1">${db.tasks.length}</div>
+            </div>
+            <div class="bg-navy text-white p-4 rounded-2xl shadow-sm flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-300">Chiffre d'Affaires</div>
+                <div class="text-lg font-bold text-gold mt-1">${formatFCFA(db.invoices.reduce((a, b) => a + b.billed, 0))}</div>
+              </div>
+              <button onclick="switchBackTab('stats')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">BI →</button>
+            </div>
+          </div>
+
+          <div class="flex gap-2 bg-white p-2 rounded-2xl shadow-sm border border-slate-200/80 w-fit">
+            <button onclick="db.dgSubTab='validation'; renderApp();" class="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${db.dgSubTab === 'validation' ? 'bg-navy text-white' : 'text-slate-600'}">
+              Parapheur de Validation (${pendingDocs.length})
+            </button>
+            <button onclick="db.dgSubTab='radar'; renderApp();" class="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${db.dgSubTab === 'radar' ? 'bg-navy text-white' : 'text-slate-600'}">
+              Radar des 6 Pôles
+            </button>
+          </div>
+
+          ${db.dgSubTab === 'validation' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-5 space-y-3">
+                ${db.dgDocuments.map(d => `
+                  <div onclick="db.selectedDocId='${d.id}'; renderApp();" class="p-4 rounded-2xl border cursor-pointer transition ${doc && doc.id === d.id ? 'bg-white border-gold ring-2 ring-gold/30 shadow' : 'bg-white border-slate-200/80'}">
+                    <div class="flex justify-between items-center mb-1">
+                      <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-navy text-white">${d.code}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${d.status === 'validated' ? 'bg-emerald-100 text-emerald-800' : d.status === 'returned' ? 'bg-amber-100 text-amber-800' : 'bg-gold-soft text-navy'}">
+                        ${d.status === 'validated' ? 'Signé DG' : d.status === 'returned' ? 'Renvoyé' : 'À valider'}
+                      </span>
+                    </div>
+                    <h3 class="font-bold text-xs text-navy">${d.title}</h3>
+                    <div class="text-[11px] text-slate-500 mt-1">${d.pole} • <strong class="text-navy">${d.amount}</strong></div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                ${doc ? `
+                  <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                    <div>
+                      <div class="text-[10px] font-bold uppercase text-gold-dark">Parapheur Électronique • GED</div>
+                      <h2 class="font-bold text-sm text-navy">${doc.title}</h2>
+                    </div>
+                    <span class="font-bold text-xs px-3 py-1 rounded-xl bg-navy text-gold">${doc.amount}</span>
+                  </div>
+                  <div class="p-6 space-y-4 text-xs">
+                    <div class="bg-surface p-3.5 rounded-xl border border-slate-200/80 space-y-1">
+                      <div>Rédacteur : <strong>${doc.author}</strong></div>
+                      <div>Visa Chef de Pôle (N+1) : <strong class="text-emerald-700">${doc.validatorN1} ✓</strong></div>
+                    </div>
+                    <p class="text-slate-600 leading-relaxed">${doc.summary}</p>
+                    ${doc.status === 'validated' ? `
+                      <div class="digital-stamp border-2 border-emerald-600 bg-emerald-50 text-emerald-800 p-3 rounded-xl font-bold">
+                        ✓ VALIDÉ & SIGNÉ ÉLECTRONIQUEMENT PAR LA DIRECTION GÉNÉRALE (${doc.signedAt})
+                      </div>
+                    ` : doc.status === 'returned' ? `
+                      <div class="bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-xl">
+                        <strong>Renvoyé au Pôle :</strong> ${doc.rejectNote || ''}
+                      </div>
+                    ` : ''}
+                  </div>
+                  <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                    <button onclick="openRejectModal('${doc.id}')" class="px-4 py-2 rounded-xl text-xs font-bold border border-amber-300 text-amber-800 bg-amber-50 cursor-pointer">Renvoyer avec annotation</button>
+                    <button onclick="signDgDocument('${doc.id}')" ${doc.status === 'validated' ? 'disabled' : ''} class="px-5 py-2 rounded-xl text-xs font-bold bg-navy text-white hover:bg-navy-light disabled:opacity-50 cursor-pointer">
+                      Valider & Signer électroniquement
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${db.poles.map(p => `
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+                  <div class="flex justify-between items-center">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-navy text-gold">${p.code}</span>
+                    <span class="text-xs font-bold text-emerald-700">Actif</span>
+                  </div>
+                  <h3 class="font-bold text-sm text-navy">${p.name}</h3>
+                  <p class="text-xs text-slate-500">Responsable : <strong>${p.director}</strong></p>
+                  <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                    ${p.services.map(s => `
+                      <div class="text-xs bg-surface p-2.5 rounded-xl">
+                        <div class="font-bold text-navy">${s.name}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Postes : ${s.postes.join(', ')}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function signDgDocument(docId) {
+      const doc = db.dgDocuments.find(d => d.id === docId);
+      if (!doc) return;
+      doc.status = 'validated';
+      doc.signedAt = new Date().toLocaleString('fr-FR');
+      saveDatabase();
+      showToast('Signature électronique apposée', `Le document ${doc.code} est certifié et archivé en GED.`);
+      renderApp();
+    }
+
+    // 4E. Paramétrage Dynamique de l'Organigramme & Registre Courrier ADM-01
+    function renderBackAdminOrganigramme() {
+      return `
+        <div class="max-w-5xl mx-auto space-y-6 animate-fade">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+            <div class="text-xs font-bold uppercase text-gold-dark">Administration SaaS • Structure Évolutive</div>
+            <h1 class="text-xl font-bold text-navy mt-1">Paramétrage des Directions, Services & Postes de Travail</h1>
+            <p class="text-xs text-slate-500 mt-1">Créez de nouveaux postes de travail : ils apparaissent immédiatement dans la tour de contrôle du Chef de Pôle.</p>
+
+            <form onsubmit="addNewPoste(event)" class="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3 bg-surface p-4 rounded-xl border border-slate-200">
+              <input type="text" id="new-poste-title" required placeholder="Intitulé du poste (ex: Juriste Senior)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <input type="text" id="new-poste-holder" required placeholder="Titulaire (ex: Mme Koné)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <select id="new-poste-service" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                <option value="Audit Organisationnel">Audit Organisationnel</option>
+                <option value="GPEC & Compétences">GPEC & Compétences</option>
+                <option value="Recrutement & Sélection">Recrutement & Sélection</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-light cursor-pointer">
+                + Créer le poste
+              </button>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${db.postes.map(p => `
+              <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+                <div class="text-[11px] font-bold text-gold-dark">${p.service}</div>
+                <div class="font-bold text-sm text-navy mt-0.5">${p.title}</div>
+                <div class="text-xs text-slate-500 mt-1">Titulaire : <strong>${p.holder}</strong></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Registre Numérique du Courrier Arrivée / Départ (Processus ADM-01) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-6 py-4 bg-navy text-white flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-bold uppercase text-gold">Processus ADM-01 • GED Zéro Papier</div>
+                <h2 class="font-bold text-sm">Registre Numérique du Courrier (Arrivée & Départ)</h2>
+              </div>
+            </div>
+            <form onsubmit="addMailEntry(event)" class="p-4 bg-surface border-b border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <select id="mail-type" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                <option value="Arrivée">Courrier Arrivée</option>
+                <option value="Départ">Courrier Départ</option>
+              </select>
+              <input type="text" id="mail-correspondent" required placeholder="Correspondant / Organisme" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <input type="text" id="mail-subject" required placeholder="Objet du courrier" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-light cursor-pointer">+ Enregistrer</button>
+            </form>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <tr>
+                    <th class="py-3 px-4">N° Chrono</th>
+                    <th class="py-3 px-4">Sens</th>
+                    <th class="py-3 px-4">Correspondant</th>
+                    <th class="py-3 px-4">Objet</th>
+                    <th class="py-3 px-4">Date</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.mailRegistry.map(m => `
+                    <tr>
+                      <td class="py-3 px-4 font-mono font-bold text-navy">${m.id}</td>
+                      <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.type === 'Arrivée' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">${m.type}</span></td>
+                      <td class="py-3 px-4 font-semibold">${m.correspondent}</td>
+                      <td class="py-3 px-4 text-slate-600">${m.subject}</td>
+                      <td class="py-3 px-4 text-slate-500">${m.date}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addMailEntry(e) {
+      e.preventDefault();
+      const type = document.getElementById('mail-type').value;
+      const correspondent = document.getElementById('mail-correspondent').value.trim();
+      const subject = document.getElementById('mail-subject').value.trim();
+      db.mailRegistry.unshift({
+        id: `CRR-2026-${112 + db.mailRegistry.length}`,
+        type,
+        ref: 'AUTO-GED',
+        correspondent,
+        subject,
+        pole: 'Direction Générale',
+        date: new Date().toLocaleDateString('fr-FR')
+      });
+      saveDatabase();
+      showToast('Courrier indexé en GED', `Le courrier ${type} (${correspondent}) a été enregistré dans le registre numérique.`);
+      renderApp();
+    }
+
+    function openRejectModal(docId) {
+      db.rejectDocId = docId;
+      const m = document.getElementById('reject-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeRejectModal() {
+      const m = document.getElementById('reject-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmRejectDoc(e) {
+      e.preventDefault();
+      const doc = db.dgDocuments.find(d => d.id === db.rejectDocId);
+      if (doc) {
+        doc.status = 'returned';
+        doc.rejectNote = document.getElementById('reject-note-input').value.trim();
+        saveDatabase();
+        showToast('Document renvoyé', 'Votre annotation a été transmise au Chef de Pôle.', 'warning');
+      }
+      document.getElementById('reject-note-input').value = '';
+      closeRejectModal();
+      renderApp();
+    }
+
+    // 4B. Vue Chef de Pôle
+    function renderBackChef() {
+      const unassigned = db.tasks.filter(t => t.status === 'unassigned');
+      return `
+        <div class="space-y-6 animate-fade">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase text-gold-dark">Tour de Contrôle • Pôle 1 : RH & Management</div>
+              <h1 class="text-xl font-bold text-navy">Affectation des Demandes & Supervision par Poste</h1>
+            </div>
+            <button onclick="switchBackTab('admin')" class="px-4 py-2 rounded-xl bg-surface hover:bg-navy hover:text-white text-navy text-xs font-bold transition cursor-pointer">
+              + Ajouter un poste de travail
+            </button>
+          </div>
+
+          ${unassigned.length > 0 ? `
+            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-5 space-y-3">
+              <h2 class="font-bold text-sm text-purple-950">Demandes Front-Office à affecter aux postes (${unassigned.length})</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${unassigned.map(t => `
+                  <div class="bg-white p-4 rounded-xl border border-purple-200 space-y-3">
+                    <div>
+                      <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-navy text-white">${t.code}</span>
+                      <h3 class="font-bold text-xs text-navy mt-1.5">${t.title}</h3>
+                      <p class="text-[11px] text-slate-500">Client : <strong>${t.client}</strong></p>
+                    </div>
+                    <div class="flex gap-2">
+                      <select id="sel-poste-${t.id}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-surface">
+                        ${db.postes.map(p => `<option value="${p.id}">${p.title} (${p.holder})</option>`).join('')}
+                      </select>
+                      <button onclick="assignTask('${t.id}')" class="px-3.5 py-1.5 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-light cursor-pointer">Affecter</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-4">
+            ${db.postes.map(poste => {
+              const pTasks = db.tasks.filter(t => t.posteId === poste.id);
+              return `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                  <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div>
+                      <span class="font-bold text-sm text-navy">${poste.title}</span>
+                      <span class="text-xs text-slate-500 ml-2">(${poste.holder} • ${poste.service})</span>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-navy/10 text-navy">${pTasks.length} tâche(s)</span>
+                  </div>
+                  <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                    ${pTasks.length === 0 ? `<div class="col-span-full text-xs text-slate-400">Aucune tâche en cours sur ce poste.</div>` : pTasks.map(t => `
+                      <div class="p-3.5 rounded-xl border border-slate-200 bg-surface/50 flex flex-col justify-between gap-2.5">
+                        <div>
+                          <div class="flex justify-between items-center mb-1">
+                            <span class="font-mono text-[10px] font-bold text-navy">${t.code}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.status === 'review_pole' ? 'bg-amber-100 text-amber-800' : t.status === 'sent_dg' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">
+                              ${t.status === 'review_pole' ? 'En relecture Pôle' : t.status === 'sent_dg' ? 'Envoyé DG' : 'En cours'}
+                            </span>
+                          </div>
+                          <div class="font-bold text-xs text-navy">${t.title}</div>
+                          <div class="text-[11px] text-slate-500 mt-0.5">${t.client}</div>
+                        </div>
+                        ${t.status === 'review_pole' ? `
+                          <button onclick="sendTaskToDg('${t.id}')" class="w-full py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 cursor-pointer">
+                            Valider & Transmettre à la DG
+                          </button>
+                        ` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function assignTask(taskId) {
+      const sel = document.getElementById(`sel-poste-${taskId}`);
+      const task = db.tasks.find(t => t.id === taskId);
+      const poste = db.postes.find(p => p.id === sel?.value);
+      if (task && poste) {
+        task.posteId = poste.id;
+        task.status = 'in_progress';
+        task.progress = 20;
+        db.selectedTaskId = task.id;
+        saveDatabase();
+        showToast('Tâche affectée', `${task.code} assignée à ${poste.title} (${poste.holder}).`);
+        renderApp();
+      }
+    }
+
+    function sendTaskToDg(taskId) {
+      const task = db.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.status = 'sent_dg';
+      db.dgDocuments.unshift({
+        id: `DOC-${db.dgDocuments.length + 1}`,
+        code: task.code,
+        title: `${task.title} — ${task.client}`,
+        pole: 'Pôle 1 : RH & Management',
+        service: task.service,
+        author: 'M. Konan Kouassi (Consultant Senior RH)',
+        validatorN1: 'Mme Aïcha Touré (Chef de Pôle RH)',
+        amount: '4 200 000 FCFA',
+        status: 'pending',
+        signedAt: null,
+        summary: task.brief
+      });
+      db.selectedDocId = db.dgDocuments[0].id;
+      saveDatabase();
+      showToast('Transmis à la Direction Générale', `${task.code} ajouté au parapheur électronique du DG.`);
+      renderApp();
+    }
+
+    // 4C. Vue Collaborateur (« Mon Bureau Virtuel »)
+    function renderBackCollab() {
+      const myTasks = db.tasks.filter(t => t.posteId === 'POSTE-1');
+      const activeTask = myTasks.find(t => t.id === db.selectedTaskId) || myTasks[0];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-fade">
+          <div class="lg:col-span-3 space-y-4">
+            <div class="bg-navy text-white p-5 rounded-2xl">
+              <div class="text-[11px] font-bold uppercase text-gold">Mon Bureau Virtuel</div>
+              <h2 class="text-base font-bold mt-1">Consultant Senior RH</h2>
+              <p class="text-xs text-slate-300">Titulaire : M. Konan Kouassi</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+              <div class="text-xs font-bold text-navy">Chronomètre Mission (ERP)</div>
+              <div id="timer-box" class="text-2xl font-mono font-bold text-center text-navy py-2 bg-surface rounded-xl">
+                ${formatTimer(db.timerSeconds)}
+              </div>
+              <button onclick="toggleTimer()" class="w-full py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${db.timerRunning ? 'bg-amber-600' : 'bg-navy'}">
+                ${db.timerRunning ? 'Pause' : 'Démarrer le suivi temps'}
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 space-y-3">
+            <div class="bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-200/80 font-bold text-sm text-navy">
+              Mes tâches assignées (${myTasks.length})
+            </div>
+            ${myTasks.map(t => `
+              <div onclick="db.selectedTaskId='${t.id}'; renderApp();" class="p-4 rounded-2xl border cursor-pointer transition ${activeTask && activeTask.id === t.id ? 'bg-white border-gold ring-2 ring-gold/30 shadow' : 'bg-white border-slate-200/80'}">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-navy text-white">${t.code}</span>
+                  <span class="text-[11px] font-bold text-navy">${t.progress}%</span>
+                </div>
+                <h3 class="font-bold text-xs text-navy">${t.title}</h3>
+                <p class="text-[11px] text-slate-500 mt-1">${t.client}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            ${activeTask ? `
+              <div class="bg-slate-50 px-5 py-4 border-b border-slate-200">
+                <span class="font-mono text-xs font-bold text-gold-dark">${activeTask.code}</span>
+                <h2 class="font-bold text-sm text-navy">${activeTask.title}</h2>
+              </div>
+              <div class="p-5 space-y-4 text-xs">
+                <div class="bg-surface p-3 rounded-xl text-slate-700">${activeTask.brief}</div>
+                <div class="space-y-2">
+                  <div class="font-bold uppercase text-navy">Checklist Qualité</div>
+                  ${activeTask.checklist.map(c => `
+                    <label onclick="toggleCheckItem('${activeTask.id}', '${c.id}')" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-surface">
+                      <input type="checkbox" ${c.done ? 'checked' : ''} class="pointer-events-none" />
+                      <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-700'}">${c.label}</span>
+                    </label>
+                  `).join('')}
+                </div>
+                <button onclick="generateGedPdf('${activeTask.id}')" class="w-full py-2.5 rounded-xl bg-navy text-white font-bold hover:bg-navy-light cursor-pointer">
+                  ${activeTask.gedGenerated ? '✓ Livrable PDF généré en GED' : 'Générer le livrable officiel PDF (GED)'}
+                </button>
+              </div>
+              <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="submitToChef('${activeTask.id}')" ${['review_pole', 'sent_dg'].includes(activeTask.status) ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+                  ${['review_pole', 'sent_dg'].includes(activeTask.status) ? 'Soumis au Chef de Pôle' : 'Soumettre pour validation N+1'}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleCheckItem(taskId, checkId) {
+      const t = db.tasks.find(item => item.id === taskId);
+      if (!t) return;
+      const c = t.checklist.find(item => item.id === checkId);
+      if (c) {
+        c.done = !c.done;
+        t.progress = Math.round((t.checklist.filter(x => x.done).length / t.checklist.length) * 100);
+        saveDatabase();
+        renderApp();
+      }
+    }
+
+    function generateGedPdf(taskId) {
+      const t = db.tasks.find(item => item.id === taskId);
+      if (!t) return;
+      t.gedGenerated = true;
+      saveDatabase();
+      showToast('Livrable GED généré', `Le fichier ${t.code}_Livrable.pdf a été généré automatiquement.`);
+      renderApp();
+    }
+
+    function submitToChef(taskId) {
+      const t = db.tasks.find(item => item.id === taskId);
+      if (!t) return;
+      t.status = 'review_pole';
+      t.progress = 100;
+      saveDatabase();
+      showToast('Soumis au Chef de Pôle', `La tâche ${t.code} est en attente de validation N+1.`);
+      renderApp();
+    }
+
+    function toggleTimer() {
+      if (db.timerRunning) {
+        clearInterval(timerIntervalRef);
+        db.timerRunning = false;
+      } else {
+        db.timerRunning = true;
+        timerIntervalRef = setInterval(() => {
+          db.timerSeconds++;
+          const el = document.getElementById('timer-box');
+          if (el) el.textContent = formatTimer(db.timerSeconds);
+        }, 1000);
+      }
+      renderApp();
+    }
+
+    // 4D. Vue Statistiques & Flux Financiers (BI)
+    function renderBackStats() {
+      const rows = db.invoices.filter(r => db.statsPole === 'ALL' || r.poleId === db.statsPole);
+      const billed = rows.reduce((a, b) => a + b.billed, 0);
+      const collected = rows.reduce((a, b) => a + b.collected, 0);
+      const receivables = billed - collected;
+      const margin = rows.reduce((a, b) => a + (b.billed - b.fees), 0);
+
+      return `
+        <div class="space-y-6 animate-fade">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold uppercase text-gold-dark">Module BI • Statistiques & Flux Financiers</div>
+              <h1 class="text-xl font-bold text-navy">Pilotage Financier & Rentabilité par Pôle</h1>
+            </div>
+            <select onchange="db.statsPole=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-surface text-navy">
+              <option value="ALL" ${db.statsPole === 'ALL' ? 'selected' : ''}>Tous les Pôles (6 Pôles)</option>
+              ${db.poles.map(p => `<option value="${p.id}" ${db.statsPole === p.id ? 'selected' : ''}>${p.code} — ${p.name}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+              <div class="text-xs font-bold text-slate-500 uppercase">Volume Facturé</div>
+              <div class="text-xl font-bold text-navy mt-1">${formatFCFA(billed)}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+              <div class="text-xs font-bold text-slate-500 uppercase">Encaissements Réels</div>
+              <div class="text-xl font-bold text-emerald-700 mt-1">${formatFCFA(collected)}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+              <div class="text-xs font-bold text-slate-500 uppercase">Créances Clients</div>
+              <div class="text-xl font-bold text-amber-700 mt-1">${formatFCFA(receivables)}</div>
+            </div>
+            <div class="bg-navy text-white p-5 rounded-2xl shadow-sm">
+              <div class="text-xs font-bold text-slate-300 uppercase">Marge Nette</div>
+              <div class="text-xl font-bold text-gold mt-1">${formatFCFA(margin)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+              <h2 class="font-bold text-sm text-navy mb-3">Comparatif par Pôle : Facturé vs Encaissé (M FCFA)</h2>
+              <div class="h-64"><canvas id="bi-chart-poles"></canvas></div>
+            </div>
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+              <h2 class="font-bold text-sm text-navy mb-3">Répartition par Type d'Activité</h2>
+              <div class="h-64"><canvas id="bi-chart-act"></canvas></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-6 py-3.5 bg-navy text-white font-bold text-sm">Grand Livre des Facturations & Encaissements</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <tr>
+                    <th class="py-3 px-4">Facture / Mission</th>
+                    <th class="py-3 px-4">Activité</th>
+                    <th class="py-3 px-4 text-right">Facturé</th>
+                    <th class="py-3 px-4 text-right">Encaissé</th>
+                    <th class="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map(r => `
+                    <tr>
+                      <td class="py-3 px-4"><strong class="text-navy">${r.id}</strong> — ${r.mission} <span class="text-slate-400">(${r.client})</span></td>
+                      <td class="py-3 px-4">${r.activity}</td>
+                      <td class="py-3 px-4 text-right font-semibold">${formatFCFA(r.billed)}</td>
+                      <td class="py-3 px-4 text-right font-semibold text-emerald-700">${formatFCFA(r.collected)}</td>
+                      <td class="py-3 px-4 text-center">
+                        ${r.collected >= r.billed
+                          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Soldé</span>`
+                          : `<button onclick="settleInvoice('${r.id}')" class="px-3 py-1 rounded-lg bg-navy text-white font-bold text-[11px] hover:bg-navy-light cursor-pointer">Encaisser solde</button>`
+                        }
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function settleInvoice(invId) {
+      const inv = db.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      inv.collected = inv.billed;
+      saveDatabase();
+      showToast('Encaissement enregistré', `La facture ${inv.id} est désormais soldée.`);
+      renderApp();
+    }
+
+    function renderStatsCharts() {
+      if (charts.pole) charts.pole.destroy();
+      if (charts.act) charts.act.destroy();
+      if (typeof Chart === 'undefined') return;
+
+      const ctxPole = document.getElementById('bi-chart-poles');
+      if (ctxPole) {
+        charts.pole = new Chart(ctxPole, {
+          type: 'bar',
+          data: {
+            labels: db.poles.map(p => p.code),
+            datasets: [
+              {
+                label: 'Facturé (M FCFA)',
+                data: db.poles.map(p => Number((db.invoices.filter(i => i.poleId === p.id).reduce((a, b) => a + b.billed, 0) / 1000000).toFixed(2))),
+                backgroundColor: '#0A1F44',
+                borderRadius: 6
+              },
+              {
+                label: 'Encaissé (M FCFA)',
+                data: db.poles.map(p => Number((db.invoices.filter(i => i.poleId === p.id).reduce((a, b) => a + b.collected, 0) / 1000000).toFixed(2))),
+                backgroundColor: '#C9A227',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+
+      const ctxAct = document.getElementById('bi-chart-act');
+      if (ctxAct) {
+        const acts = ['Conseil', 'Formation', 'Assistance', 'Études'];
+        charts.act = new Chart(ctxAct, {
+          type: 'doughnut',
+          data: {
+            labels: acts,
+            datasets: [{
+              data: acts.map(a => Number((db.invoices.filter(i => i.activity === a).reduce((x, y) => x + y.billed, 0) / 1000000).toFixed(2))),
+              backgroundColor: ['#0A1F44', '#C9A227', '#0D9488', '#64748B']
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '60%' }
+        });
+      }
+    }
+
+    // 4E. Paramétrage Dynamique de l'Organigramme & Postes de Travail
+    function renderBackAdminOrganigramme() {
+      return `
+        <div class="max-w-5xl mx-auto space-y-6 animate-fade">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+            <div class="text-xs font-bold uppercase text-gold-dark">Administration SaaS • Structure Évolutive</div>
+            <h1 class="text-xl font-bold text-navy mt-1">Paramétrage des Directions, Services & Postes de Travail</h1>
+            <p class="text-xs text-slate-500 mt-1">Créez de nouveaux postes de travail : ils apparaissent immédiatement dans la tour de contrôle du Chef de Pôle.</p>
+
+            <form onsubmit="addNewPoste(event)" class="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3 bg-surface p-4 rounded-xl border border-slate-200">
+              <input type="text" id="new-poste-title" required placeholder="Intitulé du poste (ex: Juriste Senior)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <input type="text" id="new-poste-holder" required placeholder="Titulaire (ex: Mme Koné)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <select id="new-poste-service" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                <option value="Audit Organisationnel">Audit Organisationnel</option>
+                <option value="GPEC & Compétences">GPEC & Compétences</option>
+                <option value="Recrutement & Sélection">Recrutement & Sélection</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-light cursor-pointer">
+                + Créer le poste
+              </button>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${db.postes.map(p => `
+              <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+                <div class="text-[11px] font-bold text-gold-dark">${p.service}</div>
+                <div class="font-bold text-sm text-navy mt-0.5">${p.title}</div>
+                <div class="text-xs text-slate-500 mt-1">Titulaire : <strong>${p.holder}</strong></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addNewPoste(e) {
+      e.preventDefault();
+      const title = document.getElementById('new-poste-title').value.trim();
+      const holder = document.getElementById('new-poste-holder').value.trim();
+      const service = document.getElementById('new-poste-service').value;
+      db.postes.push({
+        id: `POSTE-${db.postes.length + 1}`,
+        title,
+        holder,
+        service,
+        capacity: 0
+      });
+      saveDatabase();
+      showToast('Poste de travail créé', `Le poste « ${title} » (${holder}) est désormais actif dans le Back-Office.`);
+      renderApp();
+    }
+
+    // =========================================================================
+    // 5. BOUCLE DE RENDU PRINCIPALE
+    // =========================================================================
+    function renderApp() {
+      renderNavigationBars();
+      const viewport = document.getElementById('main-viewport');
+      if (db.env === 'front') {
+        viewport.innerHTML = db.frontTab === 'apprenant' ? renderFrontApprenant() : renderFrontOffice();
+      } else {
+        viewport.innerHTML = renderBackOffice();
+      }
+      lucide.createIcons();
+      if (db.env === 'back' && db.backAuthUser && db.backTab === 'stats') {
+        renderStatsCharts();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', renderApp);
+  </script>
+</body>
+</html>
